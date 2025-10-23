@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 interface Question {
@@ -10,17 +11,26 @@ interface Question {
 
 export default function Questions() {
   const [, setLocation] = useLocation();
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({
+    q1: "",
+    q2: "",
+    q3: ""
+  });
 
   const questions: Question[] = [
-    { id: "q1", text: "Являетесь ли Вы собственником жилья в Молдове?" },
-    { id: "q2", text: "Имеете ли Вы действующий ВНЖ?" },
-    { id: "q3", text: "" }, // Placeholder question
+    { id: "q1", text: "Введите вашу фамилию латиницей (как в паспорте), нажмите Enter" },
+    { id: "q2", text: "Имеете ли Вы действующий ВНЖ? (введите Да или Нет, нажмите Enter)" },
+    { id: "q3", text: "" },
   ];
 
-  const handleAnswer = (questionId: string, answer: boolean) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    console.log(`Question ${questionId} answered: ${answer ? 'ДА' : 'НЕТ'}`);
+  const handleAnswerChange = (questionId: string, value: string) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  };
+
+  const handleKeyPress = (questionId: string, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      console.log(`Question ${questionId} answered: ${answers[questionId]}`);
+    }
   };
 
   const handleBack = () => {
@@ -50,41 +60,21 @@ export default function Questions() {
           {questions.map((question, index) => (
             <div 
               key={question.id}
-              className="flex flex-col sm:flex-row items-center gap-4"
+              className={`w-full h-20 rounded-xl border-2 border-border bg-background px-6 flex items-center ${
+                !question.text ? 'opacity-40' : ''
+              }`}
+              data-testid={`question-${index + 1}`}
             >
-              <div 
-                className={`flex-1 h-20 rounded-xl border-2 border-border bg-background px-6 flex items-center justify-center ${
-                  !question.text ? 'opacity-40' : ''
-                }`}
-                data-testid={`question-${index + 1}`}
-              >
-                {question.text && (
-                  <p className="text-foreground text-center text-base md:text-lg">
-                    {question.text}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  variant={answers[question.id] === true ? "default" : "outline"}
-                  className="min-w-[80px] h-12 font-medium text-base uppercase"
-                  onClick={() => handleAnswer(question.id, true)}
-                  disabled={!question.text}
-                  data-testid={`button-yes-${question.id}`}
-                >
-                  ДА
-                </Button>
-                <Button
-                  variant={answers[question.id] === false ? "default" : "outline"}
-                  className="min-w-[80px] h-12 font-medium text-base uppercase"
-                  onClick={() => handleAnswer(question.id, false)}
-                  disabled={!question.text}
-                  data-testid={`button-no-${question.id}`}
-                >
-                  НЕТ
-                </Button>
-              </div>
+              {question.text ? (
+                <Input
+                  value={answers[question.id]}
+                  onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                  onKeyPress={(e) => handleKeyPress(question.id, e)}
+                  placeholder={question.text}
+                  className="border-0 text-base md:text-lg h-full focus-visible:ring-0 focus-visible:ring-offset-0 text-center placeholder:text-foreground/80"
+                  data-testid={`input-${question.id}`}
+                />
+              ) : null}
             </div>
           ))}
         </div>
