@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, Camera, AlertCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowDown } from "lucide-react";
 
 interface Document {
   id: string;
@@ -98,7 +98,7 @@ export default function DocumentScanning() {
                   disabled={!doc.title}
                   data-testid={`button-info-${doc.id}`}
                 >
-                  {/* Empty button */}
+                  <ArrowDown className="h-6 w-6" />
                 </Button>
               </div>
             </div>
