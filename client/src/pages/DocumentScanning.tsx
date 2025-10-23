@@ -7,14 +7,15 @@ interface Document {
   id: string;
   title: string;
   scanned: boolean;
+  infoClicked: boolean;
 }
 
 export default function DocumentScanning() {
   const [, setLocation] = useLocation();
   const [documents, setDocuments] = useState<Document[]>([
-    { id: "doc1", title: "1. Паспорт иностранного гражданина", scanned: false },
-    { id: "doc2", title: "2. Удостоверение личности гражданина Молдовы, с которым происходит воссоединение", scanned: false },
-    { id: "doc3", title: "", scanned: false },
+    { id: "doc1", title: "1. Паспорт иностранного гражданина", scanned: false, infoClicked: false },
+    { id: "doc2", title: "2. Удостоверение личности гражданина Молдовы, с которым происходит воссоединение", scanned: false, infoClicked: false },
+    { id: "doc3", title: "", scanned: false, infoClicked: false },
   ]);
 
   const handleScan = (docId: string) => {
@@ -27,7 +28,12 @@ export default function DocumentScanning() {
   };
 
   const handleInfo = (docId: string) => {
-    console.log(`Info for document ${docId}`);
+    setDocuments(prev => 
+      prev.map(doc => 
+        doc.id === docId ? { ...doc, infoClicked: !doc.infoClicked } : doc
+      )
+    );
+    console.log(`Info button toggled for document ${docId}`);
   };
 
   const handleBack = () => {
@@ -86,13 +92,13 @@ export default function DocumentScanning() {
                   C
                 </Button>
                 <Button
-                  variant="outline"
+                  variant={doc.infoClicked ? "default" : "outline"}
                   className="min-w-[64px] h-12"
                   onClick={() => handleInfo(doc.id)}
                   disabled={!doc.title}
                   data-testid={`button-info-${doc.id}`}
                 >
-                  <AlertCircle className="h-6 w-6" />
+                  {/* Empty button */}
                 </Button>
               </div>
             </div>
