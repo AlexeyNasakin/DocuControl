@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ServiceSelection from "@/pages/ServiceSelection";
 import Questions from "@/pages/Questions";
+import DocumentScanning from "@/pages/DocumentScanning";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={ServiceSelection} />
       <Route path="/questions" component={Questions} />
+      <Route path="/scanning" component={DocumentScanning} />
       <Route component={NotFound} />
     </Switch>
   );

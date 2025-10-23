@@ -29,7 +29,8 @@ export default function Questions() {
   };
 
   const handleNext = () => {
-    console.log('Navigating to next screen (not yet implemented)');
+    console.log('Navigating to document scanning');
+    setLocation('/scanning');
   };
 
   return (
