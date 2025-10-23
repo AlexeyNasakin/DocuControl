@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import LanguageSelector from "@/components/LanguageSelector";
 
 interface Question {
   id: string;
@@ -37,11 +36,6 @@ export default function Questions() {
     <div className="min-h-screen bg-background flex flex-col relative">
       {/* Border frame */}
       <div className="absolute inset-0 border-[6px] border-primary pointer-events-none" />
-      
-      {/* Header */}
-      <header className="relative flex justify-end items-center p-6 md:p-8">
-        <LanguageSelector activeLanguage="RU" />
-      </header>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col items-center justify-center px-4 pb-24">
