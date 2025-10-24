@@ -1,21 +1,27 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, ArrowDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowDown, Upload } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface Document {
   id: string;
   title: string;
   scanned: boolean;
   infoClicked: boolean;
+  uploading: boolean;
+  uploadedFile?: string;
+  isDragOver: boolean;
 }
 
 export default function DocumentScanning() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [documents, setDocuments] = useState<Document[]>([
-    { id: "doc1", title: "1. Паспорт иностранного гражданина", scanned: false, infoClicked: false },
-    { id: "doc2", title: "2. Удостоверение личности гражданина Молдовы, с которым происходит воссоединение", scanned: false, infoClicked: false },
-    { id: "doc3", title: "", scanned: false, infoClicked: false },
+    { id: "doc1", title: "1. Паспорт иностранного гражданина", scanned: false, infoClicked: false, uploading: false, isDragOver: false },
+    { id: "doc2", title: "2. Удостоверение личности гражданина Молдовы, с которым происходит воссоединение", scanned: false, infoClicked: false, uploading: false, isDragOver: false },
+    { id: "doc3", title: "", scanned: false, infoClicked: false, uploading: false, isDragOver: false },
   ]);
 
   const handleScan = (docId: string) => {
@@ -34,6 +40,101 @@ export default function DocumentScanning() {
       )
     );
     console.log(`Info button toggled for document ${docId}`);
+  };
+
+  const uploadFile = async (docId: string, file: File) => {
+    setDocuments(prev => 
+      prev.map(doc => 
+        doc.id === docId ? { ...doc, uploading: true } : doc
+      )
+    );
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch(`/api/upload/${docId}`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      const result = await response.json();
+      
+      setDocuments(prev => 
+        prev.map(doc => 
+          doc.id === docId ? { 
+            ...doc, 
+            uploading: false, 
+            scanned: true,
+            uploadedFile: result.originalname 
+          } : doc
+        )
+      );
+
+      toast({
+        title: "Файл загружен",
+        description: `${result.originalname} успешно загружен`,
+      });
+
+      console.log(`File uploaded for ${docId}:`, result);
+    } catch (error) {
+      console.error("Upload error:", error);
+      
+      setDocuments(prev => 
+        prev.map(doc => 
+          doc.id === docId ? { ...doc, uploading: false } : doc
+        )
+      );
+
+      toast({
+        title: "Ошибка загрузки",
+        description: "Не удалось загрузить файл. Попробуйте снова.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent, docId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    setDocuments(prev => 
+      prev.map(doc => 
+        doc.id === docId ? { ...doc, isDragOver: true } : doc
+      )
+    );
+  };
+
+  const handleDragLeave = (e: React.DragEvent, docId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    setDocuments(prev => 
+      prev.map(doc => 
+        doc.id === docId ? { ...doc, isDragOver: false } : doc
+      )
+    );
+  };
+
+  const handleDrop = async (e: React.DragEvent, docId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    setDocuments(prev => 
+      prev.map(doc => 
+        doc.id === docId ? { ...doc, isDragOver: false } : doc
+      )
+    );
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      await uploadFile(docId, file);
+    }
   };
 
   const handleBack = () => {
@@ -69,15 +170,30 @@ export default function DocumentScanning() {
               className="flex flex-col sm:flex-row items-center gap-3"
             >
               <div 
-                className={`flex-1 h-20 rounded-xl border-2 border-border bg-background px-6 flex items-center justify-start ${
-                  !doc.title ? 'opacity-40' : ''
-                } ${doc.scanned ? 'bg-primary/5' : ''}`}
+                className={`flex-1 h-20 rounded-xl border-2 px-6 flex items-center justify-start transition-all cursor-pointer ${
+                  !doc.title ? 'opacity-40 border-border bg-background' : ''
+                } ${doc.scanned ? 'bg-primary/5 border-primary/30' : 'border-border bg-background'}
+                ${doc.isDragOver ? 'border-primary border-dashed bg-primary/10 scale-[1.02]' : ''}
+                ${doc.uploading ? 'opacity-60' : ''}`}
                 data-testid={`document-${index + 1}`}
+                onDragOver={(e) => doc.title && handleDragOver(e, doc.id)}
+                onDragLeave={(e) => doc.title && handleDragLeave(e, doc.id)}
+                onDrop={(e) => doc.title && handleDrop(e, doc.id)}
               >
                 {doc.title && (
-                  <p className="text-foreground text-left text-base">
-                    {doc.title}
-                  </p>
+                  <div className="flex items-center justify-between w-full gap-2">
+                    <p className="text-foreground text-left text-base flex-1">
+                      {doc.title}
+                    </p>
+                    {doc.uploading && (
+                      <Upload className="h-5 w-5 text-primary animate-pulse" />
+                    )}
+                    {doc.uploadedFile && !doc.uploading && (
+                      <span className="text-xs text-muted-foreground truncate max-w-[150px]">
+                        {doc.uploadedFile}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 
