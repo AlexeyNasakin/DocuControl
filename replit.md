@@ -29,7 +29,7 @@ Preferred communication style: Simple, everyday language.
 **Multi-Page Flow Architecture**:
 1. Service Selection (`/`) - Initial landing with service cards
 2. Questions Page (`/questions`) - Dynamic form inputs for user information
-3. Document Scanning (`/scanning`) - Document upload with drag-and-drop support
+3. Document Scanning (`/document-scanning`) - Document upload with drag-and-drop/click support and automatic OCR processing
 
 ### Backend Architecture
 
@@ -40,9 +40,27 @@ Preferred communication style: Simple, everyday language.
 
 **File Upload System**: Multer middleware
 - **Storage**: Disk storage in `uploads/ABBYY_Passport1` directory
-- **Validation**: 10MB file size limit per document
+- **Validation**: 
+  - 10MB file size limit per document
+  - Image files only (JPEG, PNG, GIF, WebP)
+  - MIME type validation via fileFilter
 - **File Naming**: Timestamp-based unique identifiers to prevent collisions
+- **Upload Methods**: Drag-and-drop and click-to-upload
 - **Rationale**: Simple, reliable file handling for document verification workflows
+
+**OCR Processing**: OpenAI Vision API integration
+- **Model**: GPT-4.1-mini for text extraction from uploaded documents
+- **Integration**: Replit AI Integrations (no API key required, billed to Replit credits)
+- **Processing Flow**:
+  1. File uploaded to `uploads/ABBYY_Passport1`
+  2. Background OCR process triggered automatically
+  3. Image converted to base64 and sent to OpenAI
+  4. Extracted text saved to `uploads/ABBYY_Passport2/{filename}.txt`
+- **Validation**: Minimum file size 1 KB (smaller files skipped with warning)
+- **Error Handling**: OCR errors logged and saved to text files with error messages
+- **Environment Variables**: 
+  - AI_INTEGRATIONS_OPENAI_BASE_URL (auto-configured)
+  - AI_INTEGRATIONS_OPENAI_API_KEY (auto-configured)
 
 **Session Management**: In-memory storage pattern with extensible IStorage interface
 - **Current Implementation**: MemStorage class for development
@@ -90,6 +108,7 @@ Preferred communication style: Simple, everyday language.
 **File Processing**:
 - **Multer**: Multipart form-data handling for document uploads
 - **Type Definitions**: @types/multer for TypeScript support
+- **OpenAI SDK**: For OCR text extraction from document images
 
 **Session Storage**:
 - **connect-pg-simple**: PostgreSQL session store (configured but not actively implemented in current routes)
