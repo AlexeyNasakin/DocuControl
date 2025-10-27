@@ -4,11 +4,23 @@ import { storage } from "./storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import OpenAI from "openai";
+
+// This is using Replit's AI Integrations service, which provides OpenAI-compatible API access without requiring your own OpenAI API key.
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY
+});
 
 const uploadDir = path.join(process.cwd(), "uploads", "ABBYY_Passport1");
+const ocrResultsDir = path.join(process.cwd(), "uploads", "ABBYY_Passport2");
 
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+if (!fs.existsSync(ocrResultsDir)) {
+  fs.mkdirSync(ocrResultsDir, { recursive: true });
 }
 
 const upload = multer({
@@ -26,8 +38,54 @@ const upload = multer({
   }
 });
 
+async function performOCR(imagePath: string, documentId: string): Promise<string> {
+  try {
+    const imageBuffer = fs.readFileSync(imagePath);
+    const base64Image = imageBuffer.toString('base64');
+    const mimeType = imagePath.endsWith('.png') ? 'image/png' : 'image/jpeg';
+
+    // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+    // Using gpt-4.1-mini for OCR as specified in requirements
+    const response = await openai.chat.completions.create({
+      model: "gpt-4.1-mini",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Извлеките весь текст из этого документа. Сохраните структуру и форматирование. Верните только извлеченный текст без дополнительных комментариев."
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:${mimeType};base64,${base64Image}`
+              }
+            }
+          ]
+        }
+      ],
+      max_completion_tokens: 8192
+    });
+
+    const extractedText = response.choices[0]?.message?.content || "";
+    
+    const originalFilename = path.basename(imagePath, path.extname(imagePath));
+    const textFilePath = path.join(ocrResultsDir, `${originalFilename}.txt`);
+    
+    fs.writeFileSync(textFilePath, extractedText, 'utf-8');
+    
+    console.log(`OCR completed for ${documentId}, saved to ${textFilePath}`);
+    
+    return extractedText;
+  } catch (error) {
+    console.error(`OCR error for ${documentId}:`, error);
+    throw error;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  app.post("/api/upload/:documentId", upload.single("file"), (req, res) => {
+  app.post("/api/upload/:documentId", upload.single("file"), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -44,6 +102,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size,
         path: req.file.path
       });
+
+      performOCR(req.file.path, documentId).catch(error => {
+        console.error(`Background OCR failed for ${documentId}:`, error);
+      });
+      
     } catch (error) {
       console.error("Upload error:", error);
       res.status(500).json({ message: "File upload failed" });
