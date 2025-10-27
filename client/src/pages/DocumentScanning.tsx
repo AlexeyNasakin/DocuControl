@@ -160,7 +160,7 @@ export default function DocumentScanning() {
   };
 
   const handleNext = () => {
-    console.log('Navigating to results (not yet implemented)');
+    setLocation('/results');
   };
 
   return (

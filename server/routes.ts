@@ -152,6 +152,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/ocr-results", async (_req, res) => {
+    try {
+      const files = fs.readdirSync(ocrResultsDir);
+      const results = files
+        .filter(file => file.endsWith('.txt'))
+        .map(file => ({
+          filename: file,
+          basename: path.basename(file, '.txt')
+        }));
+      
+      res.json({ results });
+    } catch (error) {
+      console.error("Error listing OCR results:", error);
+      res.status(500).json({ message: "Failed to list OCR results" });
+    }
+  });
+
+  app.get("/api/ocr-results/:filename", async (req, res) => {
+    try {
+      const filename = req.params.filename;
+      const textFilePath = path.join(ocrResultsDir, filename.endsWith('.txt') ? filename : `${filename}.txt`);
+      
+      if (!fs.existsSync(textFilePath)) {
+        return res.status(404).json({ message: "OCR result not found" });
+      }
+      
+      const content = fs.readFileSync(textFilePath, 'utf-8');
+      res.json({ 
+        filename,
+        content,
+        exists: true 
+      });
+    } catch (error) {
+      console.error("Error reading OCR result:", error);
+      res.status(500).json({ message: "Failed to read OCR result" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
