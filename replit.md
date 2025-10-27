@@ -29,7 +29,8 @@ Preferred communication style: Simple, everyday language.
 **Multi-Page Flow Architecture**:
 1. Service Selection (`/`) - Initial landing with service cards
 2. Questions Page (`/questions`) - Dynamic form inputs for user information
-3. Document Scanning (`/document-scanning`) - Document upload with drag-and-drop/click support and automatic OCR processing
+3. Document Scanning (`/scanning`) - Document upload with drag-and-drop/click support and automatic OCR processing
+4. Results Page (`/results`) - OCR results viewer with formatted and raw text display
 
 ### Backend Architecture
 
@@ -112,3 +113,21 @@ Preferred communication style: Simple, everyday language.
 
 **Session Storage**:
 - **connect-pg-simple**: PostgreSQL session store (configured but not actively implemented in current routes)
+
+## API Endpoints
+
+### File Upload
+- **POST /api/upload/:documentId** - Upload document for OCR processing
+  - Accepts: multipart/form-data with "file" field
+  - Validation: Images only (JPEG, PNG, GIF, WebP), max 10MB, min 1KB
+  - Returns: Upload confirmation with file metadata
+  - Side Effect: Triggers async OCR processing
+
+### OCR Results Retrieval
+- **GET /api/ocr-results** - List all OCR result files
+  - Returns: Array of { filename, basename } objects
+  
+- **GET /api/ocr-results/:filename** - Get specific OCR result content
+  - Security: Path traversal protection with filename validation
+  - Returns: { filename, content, exists } object
+  - Error handling: 400 for invalid filenames, 404 for missing files, 403 for access denied

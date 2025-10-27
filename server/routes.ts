@@ -172,7 +172,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/ocr-results/:filename", async (req, res) => {
     try {
       const filename = req.params.filename;
-      const textFilePath = path.join(ocrResultsDir, filename.endsWith('.txt') ? filename : `${filename}.txt`);
+      
+      if (!filename || filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+        return res.status(400).json({ message: "Invalid filename" });
+      }
+      
+      const safeFilename = path.basename(filename.endsWith('.txt') ? filename : `${filename}.txt`);
+      const textFilePath = path.join(ocrResultsDir, safeFilename);
+      
+      const resolvedPath = path.resolve(textFilePath);
+      const resolvedDir = path.resolve(ocrResultsDir);
+      if (!resolvedPath.startsWith(resolvedDir)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
       
       if (!fs.existsSync(textFilePath)) {
         return res.status(404).json({ message: "OCR result not found" });
@@ -180,7 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const content = fs.readFileSync(textFilePath, 'utf-8');
       res.json({ 
-        filename,
+        filename: safeFilename,
         content,
         exists: true 
       });

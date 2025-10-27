@@ -25,6 +25,17 @@ export default function Results() {
 
   const { data: contentData, isLoading: isLoadingContent } = useQuery<OcrContent>({
     queryKey: ['/api/ocr-results', selectedFile],
+    queryFn: async ({ queryKey }) => {
+      const [, filename] = queryKey;
+      if (!filename) {
+        throw new Error('No file selected');
+      }
+      const response = await fetch(`/api/ocr-results/${filename}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch OCR content');
+      }
+      return response.json();
+    },
     enabled: !!selectedFile,
   });
 
