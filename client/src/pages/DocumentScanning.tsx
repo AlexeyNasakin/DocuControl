@@ -23,6 +23,12 @@ export default function DocumentScanning() {
     { id: "doc3", title: "", scanned: false, infoClicked: false, uploading: false, isDragOver: false },
   ]);
 
+  const fileInputRefs = {
+    doc1: null as HTMLInputElement | null,
+    doc2: null as HTMLInputElement | null,
+    doc3: null as HTMLInputElement | null,
+  };
+
   const handleScan = (docId: string) => {
     setDocuments(prev => 
       prev.map(doc => 
@@ -136,6 +142,19 @@ export default function DocumentScanning() {
     }
   };
 
+  const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>, docId: string) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      await uploadFile(docId, file);
+    }
+  };
+
+  const handleDocumentClick = (docId: string) => {
+    const key = docId as keyof typeof fileInputRefs;
+    fileInputRefs[key]?.click();
+  };
+
   const handleBack = () => {
     setLocation('/questions');
   };
@@ -178,21 +197,35 @@ export default function DocumentScanning() {
                 onDragOver={(e) => doc.title && handleDragOver(e, doc.id)}
                 onDragLeave={(e) => doc.title && handleDragLeave(e, doc.id)}
                 onDrop={(e) => doc.title && handleDrop(e, doc.id)}
+                onClick={() => doc.title && handleDocumentClick(doc.id)}
               >
                 {doc.title && (
-                  <div className="flex items-center justify-between w-full gap-2">
-                    <p className="text-foreground text-left text-base flex-1">
-                      {doc.title}
-                    </p>
-                    {doc.uploading && (
-                      <Upload className="h-5 w-5 text-primary animate-pulse" />
-                    )}
-                    {doc.uploadedFile && !doc.uploading && (
-                      <span className="text-xs text-muted-foreground truncate max-w-[150px]">
-                        {doc.uploadedFile}
-                      </span>
-                    )}
-                  </div>
+                  <>
+                    <input
+                      type="file"
+                      ref={(el) => {
+                        const key = doc.id as keyof typeof fileInputRefs;
+                        fileInputRefs[key] = el;
+                      }}
+                      onChange={(e) => handleFileInputChange(e, doc.id)}
+                      accept="image/*"
+                      className="hidden"
+                      data-testid={`file-input-${doc.id}`}
+                    />
+                    <div className="flex items-center justify-between w-full gap-2">
+                      <p className="text-foreground text-left text-base flex-1">
+                        {doc.title}
+                      </p>
+                      {doc.uploading && (
+                        <Upload className="h-5 w-5 text-primary animate-pulse" />
+                      )}
+                      {doc.uploadedFile && !doc.uploading && (
+                        <span className="text-xs text-muted-foreground truncate max-w-[150px]">
+                          {doc.uploadedFile}
+                        </span>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
 

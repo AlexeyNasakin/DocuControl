@@ -35,14 +35,46 @@ const upload = multer({
   }),
   limits: {
     fileSize: 10 * 1024 * 1024
+  },
+  fileFilter: (_req, file, cb) => {
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error(`Invalid file type. Only images are allowed (${file.mimetype} provided)`));
+    }
   }
 });
 
 async function performOCR(imagePath: string, documentId: string): Promise<string> {
   try {
+    const stats = fs.statSync(imagePath);
+    const fileSizeKB = stats.size / 1024;
+    
+    console.log(`Starting OCR for ${documentId}, file size: ${fileSizeKB.toFixed(2)} KB`);
+    
+    if (stats.size < 1000) {
+      const message = `File too small for OCR (${fileSizeKB.toFixed(2)} KB). Minimum 1 KB required.`;
+      console.warn(message);
+      
+      const originalFilename = path.basename(imagePath, path.extname(imagePath));
+      const textFilePath = path.join(ocrResultsDir, `${originalFilename}.txt`);
+      fs.writeFileSync(textFilePath, `[OCR SKIPPED] ${message}`, 'utf-8');
+      
+      return message;
+    }
+
     const imageBuffer = fs.readFileSync(imagePath);
     const base64Image = imageBuffer.toString('base64');
-    const mimeType = imagePath.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    
+    const ext = path.extname(imagePath).toLowerCase();
+    let mimeType = 'image/jpeg';
+    if (ext === '.png') mimeType = 'image/png';
+    else if (ext === '.jpg' || ext === '.jpeg') mimeType = 'image/jpeg';
+    else if (ext === '.gif') mimeType = 'image/gif';
+    else if (ext === '.webp') mimeType = 'image/webp';
+
+    console.log(`Sending ${documentId} to OpenAI for OCR (${mimeType})`);
 
     // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
     // Using gpt-4.1-mini for OCR as specified in requirements
@@ -78,8 +110,15 @@ async function performOCR(imagePath: string, documentId: string): Promise<string
     console.log(`OCR completed for ${documentId}, saved to ${textFilePath}`);
     
     return extractedText;
-  } catch (error) {
-    console.error(`OCR error for ${documentId}:`, error);
+  } catch (error: any) {
+    const errorMessage = error?.message || 'Unknown error';
+    const errorStatus = error?.status || 'N/A';
+    console.error(`OCR error for ${documentId} [Status: ${errorStatus}]:`, errorMessage);
+    
+    const originalFilename = path.basename(imagePath, path.extname(imagePath));
+    const textFilePath = path.join(ocrResultsDir, `${originalFilename}.txt`);
+    fs.writeFileSync(textFilePath, `[OCR ERROR] ${errorMessage}`, 'utf-8');
+    
     throw error;
   }
 }
