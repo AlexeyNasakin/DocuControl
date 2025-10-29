@@ -202,6 +202,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/process-pending-files", async (_req, res) => {
+    try {
+      const uploadedFiles = fs.readdirSync(uploadDir);
+      const processedFiles = fs.readdirSync(ocrResultsDir).map(f => path.basename(f, '.txt'));
+      
+      const pendingFiles = uploadedFiles.filter(file => {
+        const baseName = path.basename(file, path.extname(file));
+        return !processedFiles.includes(baseName);
+      });
+
+      console.log(`Found ${pendingFiles.length} pending files to process`);
+
+      const results = [];
+      for (const file of pendingFiles) {
+        const filePath = path.join(uploadDir, file);
+        try {
+          await performOCR(filePath, file);
+          results.push({ file, status: 'success' });
+          console.log(`Processed: ${file}`);
+        } catch (error: any) {
+          results.push({ file, status: 'error', error: error.message });
+          console.error(`Failed to process ${file}:`, error);
+        }
+      }
+
+      res.json({ 
+        message: `Processed ${results.filter(r => r.status === 'success').length} of ${pendingFiles.length} files`,
+        results 
+      });
+    } catch (error) {
+      console.error("Error processing pending files:", error);
+      res.status(500).json({ message: "Failed to process pending files" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

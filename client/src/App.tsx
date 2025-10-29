@@ -7,6 +7,7 @@ import ServiceSelection from "@/pages/ServiceSelection";
 import Questions from "@/pages/Questions";
 import DocumentScanning from "@/pages/DocumentScanning";
 import Results from "@/pages/Results";
+import Verification from "@/pages/Verification";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/questions" component={Questions} />
       <Route path="/scanning" component={DocumentScanning} />
       <Route path="/results" component={Results} />
+      <Route path="/verification" component={Verification} />
       <Route component={NotFound} />
     </Switch>
   );

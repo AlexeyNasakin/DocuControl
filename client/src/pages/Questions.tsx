@@ -29,7 +29,16 @@ export default function Questions() {
 
   const handleKeyPress = (questionId: string, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      console.log(`Question ${questionId} answered: ${answers[questionId]}`);
+      const answer = answers[questionId];
+      console.log(`Question ${questionId} answered: ${answer}`);
+      
+      if (questionId === 'q1') {
+        localStorage.setItem('answer1', answer);
+        console.log('Saved to answer1:', answer);
+      } else if (questionId === 'q2') {
+        localStorage.setItem('answer2', answer);
+        console.log('Saved to answer2:', answer);
+      }
     }
   };
 

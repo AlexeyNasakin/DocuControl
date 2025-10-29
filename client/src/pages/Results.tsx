@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, FileText, AlertCircle } from "lucide-react";
+import { Loader2, FileText, AlertCircle, ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface OcrResult {
@@ -18,6 +19,7 @@ interface OcrContent {
 
 export default function Results() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [, setLocation] = useLocation();
 
   const { data: resultsData, isLoading: isLoadingList } = useQuery<{ results: OcrResult[] }>({
     queryKey: ['/api/ocr-results'],
@@ -57,7 +59,7 @@ export default function Results() {
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-results-title">
-            Результаты проверки документов
+            Результаты OCR
           </h1>
           <p className="text-muted-foreground">
             Просмотр результатов OCR обработки загруженных документов
@@ -76,25 +78,39 @@ export default function Results() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-1">
-              <CardHeader>
-                <CardTitle className="text-lg">Обработанные документы</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {results.map((result) => (
-                  <Button
-                    key={result.filename}
-                    variant={selectedFile === result.basename ? "default" : "outline"}
-                    className="w-full justify-start"
-                    onClick={() => setSelectedFile(result.basename)}
-                    data-testid={`button-select-${result.basename}`}
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    <span className="truncate">{result.basename}</span>
-                  </Button>
-                ))}
-              </CardContent>
-            </Card>
+            <div className="lg:col-span-1 flex flex-col gap-4">
+              <Card className="flex-shrink-0">
+                <CardHeader>
+                  <CardTitle className="text-lg">Обработанные документы</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 max-h-[300px] overflow-y-auto">
+                  {results.map((result) => (
+                    <Button
+                      key={result.filename}
+                      variant={selectedFile === result.basename ? "default" : "outline"}
+                      className="w-full justify-start"
+                      onClick={() => setSelectedFile(result.basename)}
+                      data-testid={`button-select-${result.basename}`}
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      <span className="truncate">{result.basename}</span>
+                    </Button>
+                  ))}
+                </CardContent>
+              </Card>
+              
+              <div className="flex justify-end">
+                <Button
+                  variant="default"
+                  size="icon"
+                  className="min-h-12 min-w-12"
+                  onClick={() => setLocation('/verification')}
+                  data-testid="button-next-verification"
+                >
+                  <ArrowRight className="h-6 w-6" />
+                </Button>
+              </div>
+            </div>
 
             <Card className="lg:col-span-2">
               <CardHeader>

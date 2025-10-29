@@ -28,9 +28,10 @@ Preferred communication style: Simple, everyday language.
 
 **Multi-Page Flow Architecture**:
 1. Service Selection (`/`) - Initial landing with service cards
-2. Questions Page (`/questions`) - Dynamic form inputs for user information
+2. Questions Page (`/questions`) - Dynamic form inputs for user information (saves to localStorage: answer1, answer2)
 3. Document Scanning (`/scanning`) - Document upload with drag-and-drop/click support and automatic OCR processing
 4. Results Page (`/results`) - OCR results viewer with formatted and raw text display
+5. Verification Page (`/verification`) - MRZ parsing and document verification checks
 
 ### Backend Architecture
 
@@ -131,3 +132,38 @@ Preferred communication style: Simple, everyday language.
   - Security: Path traversal protection with filename validation
   - Returns: { filename, content, exists } object
   - Error handling: 400 for invalid filenames, 404 for missing files, 403 for access denied
+
+### OCR Processing Management
+- **POST /api/process-pending-files** - Process all pending files in upload directory
+  - Identifies files in ABBYY_Passport1 not yet processed
+  - Triggers OCR for each pending file
+  - Returns: Processing status for each file
+
+## MRZ Parsing and Verification
+
+### MRZ (Machine-Readable Zone) Structure
+The application parses passport MRZ according to ICAO Document 9303 standards:
+
+**Line 1 (44 characters):**
+- Position 1: Document type ("P" for passport)
+- Position 6 to first "<<": Surname
+- Remaining: Given names
+
+**Line 2 (44 characters):**
+- Positions 1-9: Passport number
+- Positions 10-12: Nationality code
+- Positions 13-19: Date of birth (YYMMDD)
+- Position 20: Sex
+- Positions 21-26: Expiry date (YYMMDD)
+- Position 27: Check digit
+
+### Verification Checks
+1. **Surname Verification**: Compares user input (answer1) with surname from MRZ
+2. **Document Validity**: Compares expiry date from MRZ with current system date
+
+### Data Flow
+1. User enters surname on Questions page → saved to localStorage as `answer1`
+2. Document uploaded and processed via OCR → text saved to ABBYY_Passport2
+3. Verification page reads OCR results → parses MRZ
+4. Extracts surname and expiry date → performs validation checks
+5. Displays results with visual indicators (✓ or ✗)
