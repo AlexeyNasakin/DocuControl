@@ -35,6 +35,8 @@ export default function Results() {
     onSuccess: () => {
       localStorage.removeItem('answer1');
       localStorage.removeItem('answer2');
+      localStorage.removeItem('check1result1');
+      localStorage.removeItem('check2result1');
       
       queryClient.invalidateQueries({ queryKey: ['/api/ocr-results'] });
       setSelectedFile(null);

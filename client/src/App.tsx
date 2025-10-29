@@ -8,6 +8,7 @@ import Questions from "@/pages/Questions";
 import DocumentScanning from "@/pages/DocumentScanning";
 import Results from "@/pages/Results";
 import Verification from "@/pages/Verification";
+import FinalResults from "@/pages/FinalResults";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/scanning" component={DocumentScanning} />
       <Route path="/results" component={Results} />
       <Route path="/verification" component={Verification} />
+      <Route path="/final-results" component={FinalResults} />
       <Route component={NotFound} />
     </Switch>
   );

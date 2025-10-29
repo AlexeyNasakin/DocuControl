@@ -31,7 +31,8 @@ Preferred communication style: Simple, everyday language.
 2. Questions Page (`/questions`) - Dynamic form inputs for user information (saves to localStorage: answer1, answer2)
 3. Document Scanning (`/scanning`) - Document upload with drag-and-drop/click support and automatic OCR processing
 4. Results Page (`/results`) - OCR results viewer with formatted and raw text display
-5. Verification Page (`/verification`) - MRZ parsing and document verification checks
+5. Verification Page (`/verification`) - MRZ parsing and document verification checks (saves check1result1, check2result1)
+6. Final Results Page (`/final-results`) - Display verification results with email sending option and close functionality
 
 ### Backend Architecture
 
@@ -41,7 +42,10 @@ Preferred communication style: Simple, everyday language.
 - **API Design**: RESTful endpoints with form-data support for file uploads
 
 **File Upload System**: Multer middleware
-- **Storage**: Disk storage in `uploads/ABBYY_Passport1` directory
+- **Storage**: Disk storage in multiple directories:
+  - `uploads/ABBYY_Passport1` - Uploaded document images
+  - `uploads/ABBYY_Passport2` - OCR text results
+  - `uploads/ABBYY_Passport3` - Final verification results
 - **Validation**: 
   - 10MB file size limit per document
   - Image files only (JPEG, PNG, GIF, WebP)
@@ -139,12 +143,26 @@ Preferred communication style: Simple, everyday language.
   - Triggers OCR for each pending file
   - Returns: Processing status for each file
 
+### Final Results Generation
+- **POST /api/generate-final-results** - Generate final verification results file
+  - Body: { check1result1, check2result1 }
+  - Creates text file in /uploads/ABBYY_Passport3/
+  - File format: Structured text with verification results
+  - Returns: { message, filename }
+
+- **GET /api/final-results** - Retrieve latest final results file
+  - Returns: { filename, content }
+  - Returns 404 if no files exist
+
 ### Data Cleanup
-- **DELETE /api/clear-data** - Clear all uploaded files and OCR results
+- **DELETE /api/clear-data** - Clear all uploaded files and results
   - Deletes all files from /uploads/ABBYY_Passport1/
   - Deletes all files from /uploads/ABBYY_Passport2/
+  - Deletes all files from /uploads/ABBYY_Passport3/
   - Returns: Number of deleted files
-  - Frontend integration: Results page "Delete" button clears localStorage (answer1, answer2) and calls this endpoint
+  - Frontend integrations:
+    - Results page "Delete" button clears localStorage (answer1, answer2, check1result1, check2result1)
+    - Final Results page "Закрыть" button clears all localStorage and returns to home
 
 ## MRZ Parsing and Verification
 

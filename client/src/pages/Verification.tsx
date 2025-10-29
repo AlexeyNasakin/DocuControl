@@ -1,7 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, CheckCircle2, XCircle, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface OcrResult {
   filename: string;
@@ -39,9 +42,20 @@ export default function Verification() {
   const [mrzData, setMrzData] = useState<MRZData | null>(null);
   const [verificationResults, setVerificationResults] = useState<VerificationResults | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [, setLocation] = useLocation();
 
   const { data: resultsData, isLoading: isLoadingList } = useQuery<{ results: OcrResult[] }>({
     queryKey: ['/api/ocr-results'],
+  });
+
+  const generateFinalResultsMutation = useMutation({
+    mutationFn: async (data: { check1result1: string; check2result1: string }) => {
+      return await apiRequest('POST', '/api/generate-final-results', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/final-results'] });
+      setLocation('/final-results');
+    },
   });
 
   const firstFile = resultsData?.results?.[0]?.basename || null;
@@ -124,6 +138,9 @@ export default function Verification() {
 
       const check1result = surnameMatch ? 'фамилия корректна' : 'фамилия не корректна';
       const check2result = documentValid ? 'документ действует' : 'документ не действует';
+
+      localStorage.setItem('check1result1', check1result);
+      localStorage.setItem('check2result1', check2result);
 
       setVerificationResults({
         surnameCheck: {
@@ -292,6 +309,35 @@ export default function Verification() {
             </>
           )}
         </div>
+
+        {verificationResults && (
+          <div className="fixed bottom-6 right-6">
+            <Button
+              variant="default"
+              size="lg"
+              className="min-h-12 gap-2"
+              onClick={() => {
+                const check1result1 = localStorage.getItem('check1result1') || '';
+                const check2result1 = localStorage.getItem('check2result1') || '';
+                generateFinalResultsMutation.mutate({ check1result1, check2result1 });
+              }}
+              disabled={generateFinalResultsMutation.isPending}
+              data-testid="button-next-final-results"
+            >
+              {generateFinalResultsMutation.isPending ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Загрузка...
+                </>
+              ) : (
+                <>
+                  Следующий шаг
+                  <ArrowRight className="h-5 w-5" />
+                </>
+              )}
+            </Button>
+          </div>
+        )}
       </main>
     </div>
   );

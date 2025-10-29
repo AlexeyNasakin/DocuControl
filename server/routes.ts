@@ -14,6 +14,7 @@ const openai = new OpenAI({
 
 const uploadDir = path.join(process.cwd(), "uploads", "ABBYY_Passport1");
 const ocrResultsDir = path.join(process.cwd(), "uploads", "ABBYY_Passport2");
+const finalResultsDir = path.join(process.cwd(), "uploads", "ABBYY_Passport3");
 
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -21,6 +22,10 @@ if (!fs.existsSync(uploadDir)) {
 
 if (!fs.existsSync(ocrResultsDir)) {
   fs.mkdirSync(ocrResultsDir, { recursive: true });
+}
+
+if (!fs.existsSync(finalResultsDir)) {
+  fs.mkdirSync(finalResultsDir, { recursive: true });
 }
 
 const upload = multer({
@@ -237,6 +242,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/generate-final-results", async (req, res) => {
+    try {
+      const { check1result1, check2result1 } = req.body;
+      
+      const content = `1. Паспорт иностранного гражданина:
+   - ${check1result1}
+   - ${check2result1}
+
+2. Действующий ВНЖ
+
+3. Проверьте наличие в комплекте:
+   - Копии всех документов
+   - Фото 3*4`;
+
+      const filename = `verification_results_${Date.now()}.txt`;
+      const filePath = path.join(finalResultsDir, filename);
+      
+      fs.writeFileSync(filePath, content, 'utf-8');
+      
+      console.log(`Generated final results file: ${filename}`);
+      res.json({ 
+        message: "Final results generated successfully",
+        filename
+      });
+    } catch (error) {
+      console.error("Error generating final results:", error);
+      res.status(500).json({ message: "Failed to generate final results" });
+    }
+  });
+
+  app.get("/api/final-results", async (_req, res) => {
+    try {
+      const files = fs.existsSync(finalResultsDir) ? fs.readdirSync(finalResultsDir) : [];
+      
+      if (files.length === 0) {
+        return res.status(404).json({ message: "No final results found" });
+      }
+      
+      const latestFile = files.sort().reverse()[0];
+      const filePath = path.join(finalResultsDir, latestFile);
+      const content = fs.readFileSync(filePath, 'utf-8');
+      
+      res.json({ 
+        filename: latestFile,
+        content
+      });
+    } catch (error) {
+      console.error("Error reading final results:", error);
+      res.status(500).json({ message: "Failed to read final results" });
+    }
+  });
+
   app.delete("/api/clear-data", async (_req, res) => {
     try {
       let deletedFilesCount = 0;
@@ -253,6 +310,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ocrFiles = fs.existsSync(ocrResultsDir) ? fs.readdirSync(ocrResultsDir) : [];
       for (const file of ocrFiles) {
         const filePath = path.join(ocrResultsDir, file);
+        if (fs.lstatSync(filePath).isFile()) {
+          fs.unlinkSync(filePath);
+          deletedFilesCount++;
+        }
+      }
+      
+      const finalFiles = fs.existsSync(finalResultsDir) ? fs.readdirSync(finalResultsDir) : [];
+      for (const file of finalFiles) {
+        const filePath = path.join(finalResultsDir, file);
         if (fs.lstatSync(filePath).isFile()) {
           fs.unlinkSync(filePath);
           deletedFilesCount++;
