@@ -73,7 +73,7 @@ export default function Verification() {
       
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
-        if (line.startsWith('P') && line.length === 44) {
+        if (line.startsWith('P') && line.includes('<')) {
           mrzLine1 = line;
           if (i + 1 < lines.length) {
             mrzLine2 = lines[i + 1].trim();

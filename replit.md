@@ -139,13 +139,21 @@ Preferred communication style: Simple, everyday language.
   - Triggers OCR for each pending file
   - Returns: Processing status for each file
 
+### Data Cleanup
+- **DELETE /api/clear-data** - Clear all uploaded files and OCR results
+  - Deletes all files from /uploads/ABBYY_Passport1/
+  - Deletes all files from /uploads/ABBYY_Passport2/
+  - Returns: Number of deleted files
+  - Frontend integration: Results page "Delete" button clears localStorage (answer1, answer2) and calls this endpoint
+
 ## MRZ Parsing and Verification
 
 ### MRZ (Machine-Readable Zone) Structure
 The application parses passport MRZ according to ICAO Document 9303 standards:
 
-**Line 1 (44 characters):**
-- Position 1: Document type ("P" for passport)
+**Line 1 (variable length):**
+- Starts with "P" (passport document type)
+- Contains at least one "<" character
 - Position 6 to first "<<": Surname
 - Remaining: Given names
 

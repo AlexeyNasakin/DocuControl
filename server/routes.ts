@@ -237,6 +237,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/clear-data", async (_req, res) => {
+    try {
+      let deletedFilesCount = 0;
+      
+      const uploadedFiles = fs.existsSync(uploadDir) ? fs.readdirSync(uploadDir) : [];
+      for (const file of uploadedFiles) {
+        const filePath = path.join(uploadDir, file);
+        if (fs.lstatSync(filePath).isFile()) {
+          fs.unlinkSync(filePath);
+          deletedFilesCount++;
+        }
+      }
+      
+      const ocrFiles = fs.existsSync(ocrResultsDir) ? fs.readdirSync(ocrResultsDir) : [];
+      for (const file of ocrFiles) {
+        const filePath = path.join(ocrResultsDir, file);
+        if (fs.lstatSync(filePath).isFile()) {
+          fs.unlinkSync(filePath);
+          deletedFilesCount++;
+        }
+      }
+      
+      console.log(`Cleared ${deletedFilesCount} files from upload directories`);
+      res.json({ 
+        message: "All data cleared successfully",
+        deletedFiles: deletedFilesCount
+      });
+    } catch (error) {
+      console.error("Error clearing data:", error);
+      res.status(500).json({ message: "Failed to clear data" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

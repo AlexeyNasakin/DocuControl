@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, FileText, AlertCircle, ArrowRight } from "lucide-react";
+import { Loader2, FileText, AlertCircle, ArrowRight, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface OcrResult {
   filename: string;
@@ -20,9 +22,35 @@ interface OcrContent {
 export default function Results() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
 
   const { data: resultsData, isLoading: isLoadingList } = useQuery<{ results: OcrResult[] }>({
     queryKey: ['/api/ocr-results'],
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('DELETE', '/api/clear-data');
+    },
+    onSuccess: () => {
+      localStorage.removeItem('answer1');
+      localStorage.removeItem('answer2');
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/ocr-results'] });
+      setSelectedFile(null);
+      
+      toast({
+        title: "Данные удалены",
+        description: "Все файлы и ответы успешно очищены",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Ошибка",
+        description: error.message || "Не удалось удалить данные",
+        variant: "destructive",
+      });
+    },
   });
 
   const { data: contentData, isLoading: isLoadingContent } = useQuery<OcrContent>({
@@ -99,7 +127,21 @@ export default function Results() {
                 </CardContent>
               </Card>
               
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="min-h-12 min-w-12"
+                  onClick={() => deleteMutation.mutate()}
+                  disabled={deleteMutation.isPending}
+                  data-testid="button-delete-data"
+                >
+                  {deleteMutation.isPending ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-6 w-6" />
+                  )}
+                </Button>
                 <Button
                   variant="default"
                   size="icon"
