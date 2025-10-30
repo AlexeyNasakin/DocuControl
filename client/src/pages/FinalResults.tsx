@@ -53,6 +53,26 @@ export default function FinalResults() {
     },
   });
 
+  const sendEmailMutation = useMutation({
+    mutationFn: async (data: { email: string; content: string }) => {
+      return await apiRequest('POST', '/api/send-email', data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Успешно",
+        description: "Результаты отправлены на указанный адрес",
+      });
+      setEmail("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Ошибка",
+        description: error.message || "Не удалось отправить email",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSendEmail = async () => {
     if (!email) {
       toast({
@@ -63,9 +83,18 @@ export default function FinalResults() {
       return;
     }
 
-    toast({
-      title: "Информация",
-      description: "Функция отправки email будет реализована позже",
+    if (!resultsData?.content) {
+      toast({
+        title: "Ошибка",
+        description: "Нет результатов для отправки",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    sendEmailMutation.mutate({ 
+      email, 
+      content: resultsData.content 
     });
   };
 
@@ -121,10 +150,18 @@ export default function FinalResults() {
                 variant="default"
                 size="lg"
                 onClick={handleSendEmail}
+                disabled={sendEmailMutation.isPending}
                 className="w-full"
                 data-testid="button-send-email"
               >
-                Переслать
+                {sendEmailMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Отправка...
+                  </>
+                ) : (
+                  "Переслать"
+                )}
               </Button>
               <Button
                 variant="default"

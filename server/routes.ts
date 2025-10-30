@@ -5,6 +5,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import OpenAI from "openai";
+import { getUncachableResendClient } from "./lib/resend";
 
 // This is using Replit's AI Integrations service, which provides OpenAI-compatible API access without requiring your own OpenAI API key.
 const openai = new OpenAI({
@@ -291,6 +292,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error reading final results:", error);
       res.status(500).json({ message: "Failed to read final results" });
+    }
+  });
+
+  app.post("/api/send-email", async (req, res) => {
+    try {
+      const { email, content } = req.body;
+      
+      if (!email || !content) {
+        return res.status(400).json({ message: "Email and content are required" });
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
+
+      const { client, fromEmail } = await getUncachableResendClient();
+      
+      if (!fromEmail) {
+        console.error("No from email configured in Resend connection");
+        return res.status(500).json({ message: "Email configuration error: no sender email configured" });
+      }
+
+      const { data, error } = await client.emails.send({
+        from: fromEmail,
+        to: [email],
+        subject: 'Результаты проверки документов',
+        text: content,
+      });
+
+      if (error) {
+        console.error("Resend error:", error);
+        return res.status(400).json({ message: error.message || "Failed to send email" });
+      }
+
+      console.log(`Email sent successfully to ${email}, ID: ${data?.id}`);
+      res.json({ 
+        message: "Email sent successfully",
+        emailId: data?.id
+      });
+    } catch (error) {
+      console.error("Error sending email:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to send email";
+      res.status(500).json({ message: errorMessage });
     }
   });
 
