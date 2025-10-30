@@ -1,8 +1,8 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -105,10 +105,10 @@ export default function FinalResults() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Переслать результаты на адрес электронной почты</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="pt-6 space-y-4">
+              <p className="text-center text-muted-foreground">
+                Переслать результаты на адрес электронной почты
+              </p>
               <Input
                 type="email"
                 placeholder="example@email.com"
@@ -119,37 +119,32 @@ export default function FinalResults() {
               />
               <Button
                 variant="default"
+                size="lg"
                 onClick={handleSendEmail}
                 className="w-full"
                 data-testid="button-send-email"
               >
                 Переслать
               </Button>
+              <Button
+                variant="default"
+                size="lg"
+                onClick={() => clearAndCloseMutation.mutate()}
+                disabled={clearAndCloseMutation.isPending}
+                className="w-full"
+                data-testid="button-close"
+              >
+                {clearAndCloseMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Загрузка...
+                  </>
+                ) : (
+                  "Закрыть"
+                )}
+              </Button>
             </CardContent>
           </Card>
-
-          <div className="flex justify-between gap-4">
-            <Button
-              variant="default"
-              size="lg"
-              className="flex-1 max-w-xs"
-              onClick={() => clearAndCloseMutation.mutate()}
-              disabled={clearAndCloseMutation.isPending}
-              data-testid="button-close"
-            >
-              {clearAndCloseMutation.isPending ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Загрузка...
-                </>
-              ) : (
-                <>
-                  <X className="w-5 h-5 mr-2" />
-                  Закрыть
-                </>
-              )}
-            </Button>
-          </div>
         </div>
       </main>
     </div>
